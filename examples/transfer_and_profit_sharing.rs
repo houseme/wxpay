@@ -11,6 +11,7 @@ mod common;
 use wxpay_rs::WxPayClient;
 use wxpay_rs::services::profit_sharing::{ProfitSharingRequest, Receiver};
 use wxpay_rs::services::transfer::{TransferDetail, TransferRequest};
+use wxpay_rs::utils::timestamp::get_timestamp_millis;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,7 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = WxPayClient::new(config).await?;
 
     let payee_openid = common::opt_env("WXPAY_PAYEE_OPENID", "oUpF8uMuAJO_M2pxb1Q9zNjWeS6o");
-    let ts = chrono::Utc::now().timestamp_millis();
+    let ts = get_timestamp_millis();
 
     // 1) 商家转账（批量转账到零钱）。
     let transfer = TransferRequest {

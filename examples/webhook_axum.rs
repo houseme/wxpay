@@ -266,7 +266,7 @@ mod tests {
             "unknown":"signed field", "resource":{"algorithm":"AEAD_AES_256_GCM",
                 "ciphertext":STANDARD.encode(ciphertext), "nonce":"nonce1234567"}
         })).unwrap();
-        let timestamp = chrono::Utc::now().timestamp().to_string();
+        let timestamp = wxpay_rs::utils::get_timestamp().to_string();
         let message = format!("{timestamp}\nnonce\n{body}\n");
         let handler = NotifyHandler::new(
             NotifyConfig {

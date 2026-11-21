@@ -10,7 +10,7 @@ use x509_cert::Certificate;
 
 use crate::crypto::RsaOaepCipher;
 use crate::error::{WxPayError, WxPayResult};
-use crate::utils::timestamp::get_timestamp;
+use crate::utils::timestamp::{datetime_to_timestamp, get_timestamp, parse_rfc3339};
 
 #[derive(Clone)]
 pub(crate) struct VerificationKey {
@@ -96,13 +96,13 @@ impl CertEntry {
             self.verification.not_before = self
                 .verification
                 .not_before
-                .max(chrono::DateTime::parse_from_rfc3339(time)?.timestamp());
+                .max(datetime_to_timestamp(&parse_rfc3339(time)?));
         }
         if let Some(time) = expire_time {
             self.verification.not_after = self
                 .verification
                 .not_after
-                .min(chrono::DateTime::parse_from_rfc3339(time)?.timestamp());
+                .min(datetime_to_timestamp(&parse_rfc3339(time)?));
         }
         if self.verification.not_before > self.verification.not_after {
             return Err(WxPayError::CertificateVerificationError(
@@ -684,8 +684,8 @@ mod tests {
             .unwrap();
         assert_eq!(entry.verification.not_after, x509_expiry);
         entry
-            .restrict_validity(None, Some("2026-06-17T00:00:00+00:00"))
+            .restrict_validity(None, Some("2026-06-17T08:00:00+08:00"))
             .unwrap();
-        assert!(entry.verification.not_after < x509_expiry);
+        assert_eq!(entry.verification.not_after, 1_781_654_400);
     }
 }

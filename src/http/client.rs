@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
+use jiff::{Timestamp, fmt::rfc2822::DateTimeParser};
 use rand::{RngExt, rng};
 use reqwest::Client;
 use tokio::time::sleep;
@@ -175,10 +176,8 @@ impl ReqwestHttpClient {
         if let Ok(seconds) = value.parse::<u64>() {
             return Some(Duration::from_secs(seconds));
         }
-        let date = chrono::DateTime::parse_from_rfc2822(value).ok()?;
-        (date.with_timezone(&chrono::Utc) - chrono::Utc::now())
-            .to_std()
-            .ok()
+        let date = DateTimeParser::new().parse_timestamp(value).ok()?;
+        Duration::try_from(date.duration_since(Timestamp::now())).ok()
     }
 
     async fn execute_attempts<F>(

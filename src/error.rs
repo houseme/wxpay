@@ -472,8 +472,8 @@ impl From<der::Error> for WxPayError {
 }
 
 /// 从时间解析错误转换
-impl From<chrono::ParseError> for WxPayError {
-    fn from(err: chrono::ParseError) -> Self {
+impl From<jiff::Error> for WxPayError {
+    fn from(err: jiff::Error) -> Self {
         Self::InternalError(format!("时间解析错误：{}", err))
     }
 }

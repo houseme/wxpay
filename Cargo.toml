@@ -39,7 +39,7 @@ thiserror = "2.0"
 tracing = "0.1"
 
 # 时间处理
-chrono = { version = "0.4", features = ["serde"] }
+jiff = { version = "1.0.2", default-features = false, features = ["std"] }
 
 # UUID 生成
 uuid = { version = "1.29", features = ["v4"] }
@@ -53,10 +53,10 @@ sha2 = "0.11"
 aes-gcm = "0.11.1"
 base64 = "0.23"
 hex = "0.4"
-rand = "0.10.3"
+rand = "0.10.4"
 
 # 证书处理
-x509-cert = "0.3.0"
+x509-cert = "0.3.1"
 der = { version = "0.8", features = ["pem", "zeroize"] }
 hmac = "0.13.0"
 

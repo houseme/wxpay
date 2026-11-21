@@ -236,7 +236,7 @@ impl AlertGatewayAdapter {
             "merchant_id": event.merchant_id,
             "app_id": event.app_id,
             "error_message": error.to_string(),
-            "ts": chrono::Utc::now().to_rfc3339(),
+            "ts": jiff::Timestamp::now().display_with_offset(jiff::tz::Offset::UTC).to_string(),
         })
     }
 }

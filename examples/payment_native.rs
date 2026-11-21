@@ -10,6 +10,7 @@ mod common;
 use wxpay_rs::WxPayClient;
 use wxpay_rs::services::payments::jsapi::Amount;
 use wxpay_rs::services::payments::native::NativeRequest;
+use wxpay_rs::utils::timestamp::get_timestamp_millis;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -22,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         appid: client.config().app_id.clone(),
         mchid: client.config().merchant_id.clone(),
         description: "Native 示例订单".to_string(),
-        out_trade_no: format!("native_{}", chrono::Utc::now().timestamp_millis()),
+        out_trade_no: format!("native_{}", get_timestamp_millis()),
         amount: Some(Amount {
             total: 1, // 单位：分（0.01 元）
             currency: Some("CNY".to_string()),

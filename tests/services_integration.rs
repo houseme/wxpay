@@ -489,11 +489,13 @@ async fn payment_options_enable_profit_sharing_and_omit_missing_fields() {
         "options",
     ))
     .await;
+    let expiry = "2026-11-30T12:00:00.1234567890+08:00";
     client
         .native()
         .create_order_with_options(
             &valid_native_request(),
             &PaymentOptions {
+                time_expire: Some(expiry.into()),
                 settle_info: Some(SettleInfo {
                     profit_sharing: true,
                 }),
@@ -504,6 +506,7 @@ async fn payment_options_enable_profit_sharing_and_omit_missing_fields() {
         .await
         .unwrap();
     let body: serde_json::Value = serde_json::from_str(&stub.captured_body().unwrap()).unwrap();
+    assert_eq!(body["time_expire"], expiry);
     assert_eq!(body["settle_info"]["profit_sharing"], true);
     assert_eq!(body["attach"], "order-metadata");
     assert!(body.get("goods_tag").is_none());
@@ -512,7 +515,32 @@ async fn payment_options_enable_profit_sharing_and_omit_missing_fields() {
 
 #[tokio::test]
 async fn invalid_payment_refund_and_transfer_inputs_never_send_requests() {
+    use wxpay_rs::services::payments::PaymentOptions;
+
     let (client, stub) = build_client(StubHttpClient::ok_with_request_id("{}", "validation")).await;
+    for expiry in [
+        "2026-11-30T12:00:00",
+        "2026-11-30T12:00+08:00",
+        "2026-11-30T12:00:00+08",
+        "2026-11-30T12:00:00+24:00",
+        "2026-11-30T12:00:00,5Z",
+        "2026-11-30T12:00:00+08:00[Asia/Shanghai]",
+    ] {
+        let result = client
+            .native()
+            .create_order_with_options(
+                &valid_native_request(),
+                &PaymentOptions {
+                    time_expire: Some(expiry.into()),
+                    ..Default::default()
+                },
+            )
+            .await;
+        assert!(
+            matches!(result, Err(WxPayError::InvalidParameter(_))),
+            "{expiry}"
+        );
+    }
     let mut native = valid_native_request();
     native.amount = None;
     assert!(matches!(

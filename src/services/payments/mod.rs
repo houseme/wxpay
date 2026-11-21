@@ -14,6 +14,7 @@ pub use native::NativeService;
 
 use super::{require_text, validate_notify_url};
 use crate::error::{WxPayError, WxPayResult};
+use crate::utils::timestamp::parse_rfc3339;
 use serde::Serialize;
 
 /// Optional fields shared by payment products. Pass to `create_order_with_options`.
@@ -46,7 +47,7 @@ pub struct SettleInfo {
 impl PaymentOptions {
     fn validate(&self) -> WxPayResult<()> {
         if let Some(expiry) = &self.time_expire {
-            chrono::DateTime::parse_from_rfc3339(expiry)
+            parse_rfc3339(expiry)
                 .map_err(|_| WxPayError::invalid_parameter("time_expire must be RFC3339"))?;
         }
         if self

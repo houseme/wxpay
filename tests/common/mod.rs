@@ -6,6 +6,7 @@
 
 use async_trait::async_trait;
 use base64::Engine;
+use jiff::Timestamp;
 use std::sync::{Mutex, OnceLock};
 use wxpay_rs::WxPayConfig;
 use wxpay_rs::auth::{Sha256RsaSigner, Signer};
@@ -27,7 +28,7 @@ pub fn test_certificate() -> Vec<u8> {
 }
 
 pub async fn signed_response(status: u16, body: &str) -> HttpResponse {
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     signed_response_at(status, body, &timestamp).await
 }
 

@@ -2,7 +2,9 @@
 //!
 //! 提供获取和处理时间戳的功能，用于请求签名。
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+
+use crate::error::{WxPayError, WxPayResult};
 
 /// 获取当前 Unix 时间戳（秒）
 ///
@@ -17,7 +19,7 @@ use chrono::{DateTime, Utc};
 /// assert!(timestamp > 0);
 /// ```
 pub fn get_timestamp() -> i64 {
-    Utc::now().timestamp()
+    datetime_to_timestamp(&Timestamp::now())
 }
 
 /// 获取当前 Unix 时间戳（毫秒）
@@ -33,7 +35,7 @@ pub fn get_timestamp() -> i64 {
 /// assert!(timestamp > 0);
 /// ```
 pub fn get_timestamp_millis() -> i64 {
-    Utc::now().timestamp_millis()
+    Timestamp::now().as_millisecond()
 }
 
 /// 将时间戳转换为字符串
@@ -76,9 +78,9 @@ pub fn parse_timestamp(s: &str) -> Result<i64, std::num::ParseIntError> {
     s.parse()
 }
 
-/// 将时间戳转换为 DateTime
+/// 将 Unix 时间戳（秒）转换为 [`Timestamp`]。
 ///
-/// 将 Unix 时间戳（秒）转换为 chrono::DateTime<Utc> 类型。
+/// 超出 Jiff 可表示范围时返回 Unix 纪元。
 ///
 /// # 参数
 ///
@@ -90,32 +92,70 @@ pub fn parse_timestamp(s: &str) -> Result<i64, std::num::ParseIntError> {
 /// use wxpay_rs::utils::timestamp::timestamp_to_datetime;
 ///
 /// let dt = timestamp_to_datetime(1609459200);
-/// assert_eq!(dt.format("%Y-%m-%d").to_string(), "2021-01-01");
+/// assert_eq!(dt.to_string(), "2021-01-01T00:00:00Z");
 /// ```
-pub fn timestamp_to_datetime(timestamp: i64) -> DateTime<Utc> {
-    DateTime::from_timestamp(timestamp, 0).unwrap_or_default()
+pub fn timestamp_to_datetime(timestamp: i64) -> Timestamp {
+    Timestamp::from_second(timestamp).unwrap_or(Timestamp::UNIX_EPOCH)
 }
 
-/// 将 DateTime 转换为时间戳
+/// 将 [`Timestamp`] 转换为 Unix 时间戳（秒）。
 ///
-/// 将 chrono::DateTime<Utc> 转换为 Unix 时间戳（秒）。
+/// 对不足一秒的部分向下取整。
 ///
 /// # 参数
 ///
-/// * `dt` - DateTime 对象
+/// * `dt` - Jiff 时间点
 ///
 /// # 示例
 ///
 /// ```rust
-/// use chrono::Utc;
+/// use jiff::Timestamp;
 /// use wxpay_rs::utils::timestamp::datetime_to_timestamp;
 ///
-/// let dt = Utc::now();
+/// let dt = Timestamp::now();
 /// let timestamp = datetime_to_timestamp(&dt);
 /// assert!(timestamp > 0);
 /// ```
-pub fn datetime_to_timestamp(dt: &DateTime<Utc>) -> i64 {
-    dt.timestamp()
+pub fn datetime_to_timestamp(dt: &Timestamp) -> i64 {
+    // Jiff truncates fractional seconds toward zero, including before the epoch.
+    dt.as_second() - i64::from(dt.subsec_nanosecond() < 0)
+}
+
+pub(crate) fn parse_rfc3339(value: &str) -> WxPayResult<Timestamp> {
+    // Jiff also parses Temporal syntax. Keep the narrower wire format here.
+    let invalid = || WxPayError::InternalError("时间解析错误：预期 RFC3339 日期时间".into());
+    let (date_time, suffix) = value.split_at_checked(19).ok_or_else(invalid)?;
+    let date_time = date_time.as_bytes();
+    if date_time[4] != b'-'
+        || date_time[7] != b'-'
+        || !matches!(date_time[10], b'T' | b't' | b' ')
+        || date_time[13] != b':'
+        || date_time[16] != b':'
+    {
+        return Err(invalid());
+    }
+
+    let offset = if let Some(fraction) = suffix.strip_prefix('.') {
+        let digits = fraction.bytes().take_while(u8::is_ascii_digit).count();
+        if digits == 0 {
+            return Err(invalid());
+        }
+        &fraction[digits..]
+    } else {
+        suffix
+    };
+    match offset.as_bytes() {
+        [b'Z' | b'z'] => {}
+        [b'+' | b'-', h1, h2, b':', _, _] if [*h1, *h2] <= *b"23" => {}
+        _ => return Err(invalid()),
+    }
+
+    // RFC3339 permits more than nine fractional digits. Retain nanosecond precision.
+    const NANOSECOND_END: usize = 19 + 1 + 9;
+    if value.len() - offset.len() > NANOSECOND_END {
+        return Ok(format!("{}{offset}", &value[..NANOSECOND_END]).parse()?);
+    }
+    Ok(value.parse()?)
 }
 
 /// 检查时间戳是否在有效范围内
@@ -130,14 +170,14 @@ pub fn datetime_to_timestamp(dt: &DateTime<Utc>) -> i64 {
 /// # 示例
 ///
 /// ```rust
-/// use wxpay_rs::utils::timestamp::is_timestamp_valid;
+/// use wxpay_rs::utils::timestamp::{get_timestamp, is_timestamp_valid};
 ///
-/// let now = chrono::Utc::now().timestamp();
+/// let now = get_timestamp();
 /// assert!(is_timestamp_valid(now, 300)); // 5 分钟内有效
 /// assert!(!is_timestamp_valid(0, 300)); // 1970 年无效
 /// ```
 pub fn is_timestamp_valid(timestamp: i64, tolerance_seconds: i64) -> bool {
-    let now = Utc::now().timestamp();
+    let now = get_timestamp();
     tolerance_seconds >= 0 && now.abs_diff(timestamp) <= tolerance_seconds as u64
 }
 
@@ -185,7 +225,9 @@ mod tests {
     #[test]
     fn test_timestamp_to_datetime() {
         let dt = timestamp_to_datetime(1609459200);
-        assert_eq!(dt.format("%Y-%m-%d").to_string(), "2021-01-01");
+        assert_eq!(dt.to_string(), "2021-01-01T00:00:00Z");
+        assert_eq!(timestamp_to_datetime(i64::MAX), Timestamp::UNIX_EPOCH);
+        assert_eq!(timestamp_to_datetime(i64::MIN), Timestamp::UNIX_EPOCH);
     }
 
     #[test]
@@ -193,6 +235,10 @@ mod tests {
         let dt = timestamp_to_datetime(1609459200);
         let timestamp = datetime_to_timestamp(&dt);
         assert_eq!(timestamp, 1609459200);
+        assert_eq!(
+            datetime_to_timestamp(&Timestamp::from_millisecond(-1).unwrap()),
+            -1
+        );
     }
 
     #[test]

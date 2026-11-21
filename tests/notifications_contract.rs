@@ -15,6 +15,7 @@ use aws_lc_rs::{
     signature::{KeyPair as _, RSA_PKCS1_SHA256},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use wxpay_rs::{
     WxPayError,
@@ -140,7 +141,7 @@ fn expected_refund() -> RefundExpectation<'static> {
 async fn authentic_raw_body_with_unknown_fields_decrypts_and_matches_order() {
     let handler = handler();
     let body = body("TRANSACTION.SUCCESS", &payment());
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     let signature = signature(&timestamp, &body);
     let verified = handler
         .verify_and_parse(headers(&timestamp, &signature), body.as_bytes())
@@ -195,7 +196,7 @@ async fn authentic_raw_body_with_unknown_fields_decrypts_and_matches_order() {
 async fn reserialized_or_tampered_raw_body_is_rejected_before_decryption() {
     let handler = handler();
     let body = body("TRANSACTION.SUCCESS", &payment());
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     let signature = signature(&timestamp, &body);
     let compact = serde_json::to_string(&serde_json::from_str::<Value>(&body).unwrap()).unwrap();
     for altered in [
@@ -216,7 +217,7 @@ async fn reserialized_or_tampered_raw_body_is_rejected_before_decryption() {
 async fn missing_malformed_unknown_or_forged_signature_headers_fail_closed() {
     let handler = handler();
     let body = body("TRANSACTION.SUCCESS", &payment());
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     let sig = signature(&timestamp, &body);
     let good = headers(&timestamp, &sig);
     for invalid in [
@@ -281,7 +282,7 @@ async fn stale_and_future_correctly_signed_callbacks_are_rejected() {
     let handler = handler();
     let body = body("TRANSACTION.SUCCESS", &payment());
     for offset in [-3600, 3600] {
-        let timestamp = (chrono::Utc::now().timestamp() + offset).to_string();
+        let timestamp = (Timestamp::now().as_second() + offset).to_string();
         let signature = signature(&timestamp, &body);
         assert!(matches!(
             handler
@@ -295,7 +296,7 @@ async fn stale_and_future_correctly_signed_callbacks_are_rejected() {
 #[tokio::test]
 async fn all_refund_events_are_supported_and_must_match_resource_state() {
     let handler = handler();
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     for event_status in ["SUCCESS", "ABNORMAL", "CLOSED"] {
         for resource_status in ["SUCCESS", "ABNORMAL", "CLOSED"] {
             let body = body(&format!("REFUND.{event_status}"), &refund(resource_status));
@@ -340,7 +341,7 @@ async fn all_refund_events_are_supported_and_must_match_resource_state() {
 #[tokio::test]
 async fn signed_but_invalid_payment_state_or_missing_amount_is_rejected() {
     let handler = handler();
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     let mut wrong_state = payment();
     wrong_state["trade_state"] = json!("NOTPAY");
     let mut missing_amount = payment();
@@ -370,7 +371,7 @@ async fn signature_success_does_not_bypass_aes_authentication() {
     encrypted[0] ^= 1;
     wire["resource"]["ciphertext"] = json!(STANDARD.encode(encrypted));
     let body = wire.to_string();
-    let timestamp = chrono::Utc::now().timestamp().to_string();
+    let timestamp = Timestamp::now().as_second().to_string();
     let signature = signature(&timestamp, &body);
     let verified = handler
         .verify_and_parse(headers(&timestamp, &signature), body.as_bytes())

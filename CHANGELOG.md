@@ -7,8 +7,14 @@ and compatibility changes are documented explicitly for each release.
 
 ## [Unreleased]
 
+### 兼容性
+
+- `utils::timestamp::{timestamp_to_datetime, datetime_to_timestamp}` 的日期类型改用
+  `jiff::Timestamp`。Unix 时间戳仍以秒为单位，超出 Jiff 可表示范围时回退到 Unix 纪元。
+
 ### 安全
 
+- 依赖改用 `jiff`，移除已停止维护的 `chrono`（[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)，[#42](https://github.com/houseme/wxpay/issues/42)）。
 - `tls-rustls` 要求 `rustls >=0.23.46, <0.24`，使下游依赖解析也排除
   RUSTSEC-2026-0346、RUSTSEC-2026-0347、RUSTSEC-2026-0348 和 RUSTSEC-2026-0349
   的受影响版本（[#35](https://github.com/houseme/wxpay/issues/35)、

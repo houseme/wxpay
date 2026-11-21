@@ -245,19 +245,27 @@ async fn post_is_not_retried_after_server_error() {
 
 #[tokio::test]
 async fn retry_after_is_honored_within_the_total_deadline() {
-    let server = MockServer::start().await;
-    Mock::given(method("GET"))
-        .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", "60"))
-        .mount(&server)
-        .await;
+    use jiff::{Timestamp, fmt::rfc2822::DateTimePrinter};
+
+    let retry_at = Timestamp::from_second(Timestamp::now().as_second() + 60).unwrap();
+    let http_date = DateTimePrinter::new()
+        .timestamp_to_rfc9110_string(&retry_at)
+        .unwrap();
     let client = ReqwestHttpClient::builder()
         .timeout(1)
         .max_retries(3)
         .build()
         .unwrap();
-    assert!(matches!(
-        client.get(&server.uri(), vec![]).await,
-        Err(wxpay_rs::WxPayError::Timeout)
-    ));
-    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    for retry_after in ["60", &http_date] {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", retry_after))
+            .mount(&server)
+            .await;
+        assert!(matches!(
+            client.get(&server.uri(), vec![]).await,
+            Err(wxpay_rs::WxPayError::Timeout)
+        ));
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
 }

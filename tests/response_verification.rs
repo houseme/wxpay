@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use jiff::Timestamp;
 use wxpay_rs::WxPayClient;
 use wxpay_rs::auth::{Sha256RsaSigner, Sha256RsaVerifier, Signer, Verifier};
 use wxpay_rs::error::{WxPayError, WxPayResult};
@@ -162,7 +163,7 @@ async fn modified_body_nonce_serial_and_duplicate_headers_fail_closed() {
 
 #[tokio::test]
 async fn stale_future_and_extreme_timestamps_are_rejected_without_panics() {
-    let now = chrono::Utc::now().timestamp();
+    let now = Timestamp::now().as_second();
     for timestamp in [
         (now - 301).to_string(),
         (now + 600).to_string(),
@@ -442,7 +443,7 @@ async fn client_custom_verifier_rejection_is_not_bypassed() {
 
 #[tokio::test]
 async fn timestamp_original_header_text_is_part_of_the_authenticated_message() {
-    let timestamp = format!("0{}", chrono::Utc::now().timestamp());
+    let timestamp = format!("0{}", Timestamp::now().as_second());
     assert_eq!(
         request(signed_response_at(200, r#"{"ok":true}"#, &timestamp).await)
             .await

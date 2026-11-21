@@ -10,6 +10,7 @@ mod common;
 
 use wxpay_rs::WxPayClient;
 use wxpay_rs::services::refund::{RefundAmount, RefundRequest};
+use wxpay_rs::utils::timestamp::get_timestamp_millis;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -41,7 +42,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let request = RefundRequest {
         transaction_id: Some(transaction_id),
         out_trade_no: None,
-        out_refund_no: format!("refund_{}", chrono::Utc::now().timestamp_millis()),
+        out_refund_no: format!("refund_{}", get_timestamp_millis()),
         reason: Some("示例退款".to_string()),
         amount: RefundAmount {
             refund: refund_amount,
