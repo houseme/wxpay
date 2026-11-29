@@ -39,7 +39,7 @@ thiserror = "2.0"
 tracing = "0.1"
 
 # 时间处理
-jiff = { version = "1.0.2", default-features = false, features = ["std"] }
+jiff = { version = "1.0.3", default-features = false, features = ["std"] }
 
 # UUID 生成
 uuid = { version = "1.29", features = ["v4"] }
