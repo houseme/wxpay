@@ -1,6 +1,6 @@
 [package]
 name = "wxpay-rs"
-version = "2.1.0"
+version = "2.1.1"
 edition = "2024"
 authors = ["houseme <housemecn@gmail.com>"]
 description = "WeChat Pay API v3 Rust SDK"
@@ -20,7 +20,7 @@ crate-type = ["lib"]
 [dependencies]
 # 异步运行时
 tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time", "net"] }
-async-trait = "0.1"
+async-trait = "0.1.92"
 
 # HTTP 客户端
 reqwest = { version = "0.13.5", default-features = false, features = ["charset", "http2", "system-proxy", "json", "hickory-dns"] }
@@ -28,45 +28,46 @@ reqwest = { version = "0.13.5", default-features = false, features = ["charset",
 rustls = { version = "0.23.48", default-features = false, optional = true }
 
 # 序列化
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-serde_urlencoded = "0.7"
+serde = { version = "1.0.229", features = ["derive"] }
+# 让下游依赖解析排除 RUSTSEC-2026-0649 和 RUSTSEC-2026-0650 的受影响版本。
+serde_json = "1.0.157"
+serde_urlencoded = "0.7.1"
 
 # 错误处理
-thiserror = "2.0"
+thiserror = "2.0.21"
 
 # 日志
-tracing = "0.1"
+tracing = "0.1.44"
 
 # 时间处理
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 
 # UUID 生成
-uuid = { version = "1.29", features = ["v4"] }
+uuid = { version = "1.29.3", features = ["v4"] }
 
 # URL 解析
-url = "2.5"
+url = "2.5.9"
 
 # 加密库
 aws-lc-rs = "1.19.0"
-sha2 = "0.11"
+sha2 = "0.11.3"
 aes-gcm = "0.11.1"
-base64 = "0.23"
-hex = "0.4"
+base64 = "0.23.1"
+hex = "0.4.3"
 rand = "0.10.4"
 
 # 证书处理
 x509-cert = "0.3.1"
-der = { version = "0.8", features = ["pem", "zeroize"] }
+der = { version = "0.8.3", features = ["pem", "zeroize"] }
 hmac = "0.13.0"
 
 [dev-dependencies]
-wiremock = "0.6"
-axum = "0.8"
-dotenvy = "0.15"
+wiremock = "0.6.5"
+axum = "0.8.9"
+dotenvy = "0.15.7"
 
 # 性能基准测试
-criterion = { version = "0.8", features = ["async_tokio"] }
+criterion = { version = "0.8.2", features = ["async_tokio"] }
 
 [[bench]]
 name = "crypto"

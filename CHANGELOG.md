@@ -7,23 +7,34 @@ and compatibility changes are documented explicitly for each release.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-08
+
 ### 兼容性
 
 - `utils::timestamp::{timestamp_to_datetime, datetime_to_timestamp}` 的日期类型改用
   `jiff::Timestamp`。Unix 时间戳仍以秒为单位，超出 Jiff 可表示范围时回退到 Unix 纪元。
+- `WxPayError` 的时间解析错误转换接受 `jiff::Error`，原先依赖 `From<chrono::ParseError>`
+  的调用方需要自行映射错误。
 
 ### 安全
 
 - 依赖改用 `jiff`，移除已停止维护的 `chrono`（[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)，[#42](https://github.com/houseme/wxpay/issues/42)）。
-- `tls-rustls` 要求 `rustls >=0.23.46, <0.24`，使下游依赖解析也排除
+- `tls-rustls` 要求 `rustls >=0.23.48, <0.24`，使下游依赖解析也排除
   RUSTSEC-2026-0346、RUSTSEC-2026-0347、RUSTSEC-2026-0348 和 RUSTSEC-2026-0349
   的受影响版本（[#35](https://github.com/houseme/wxpay/issues/35)、
   [#36](https://github.com/houseme/wxpay/issues/36)、
   [#37](https://github.com/houseme/wxpay/issues/37)、
   [#38](https://github.com/houseme/wxpay/issues/38)）；锁文件使用修复版本。
   禁用默认 feature 时不引入该 TLS 依赖。
+- `serde_json` 的最低版本升至 `1.0.157`，使下游依赖解析也避开
+  [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html)（[#43](https://github.com/houseme/wxpay/issues/43)）和
+  [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)（[#44](https://github.com/houseme/wxpay/issues/44)）。
 - 依赖和审计工作流变更在 PR、主线推送时执行 `cargo audit`，并支持手动运行；
   保留每日定时检查和新漏洞 issue 报告。
+
+### 依赖更新
+
+- 将直接依赖和开发依赖的版本下限更新到最新稳定版本，保留 Cargo 兼容版本范围。
 
 ## [2.1.0] - 2026-10-02
 

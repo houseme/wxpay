@@ -7,17 +7,17 @@
 
 提供 JSAPI、小程序、Native、H5、APP 支付，以及订单查询、退款、分账和批量转账接口。基于 Tokio 和 reqwest，支持请求签名、响应验签、平台证书或公钥管理、RSA-OAEP 敏感字段加密和 AES-256-GCM 通知解密。
 
-本 README 对应 `wxpay-rs 2.1.0`；完整发布记录见 [CHANGELOG](CHANGELOG.md#210---2026-10-02)。`docs` feature 将本文的 Rust 示例纳入文档编译检查。
+本 README 对应 `wxpay-rs 2.1.1`，完整发布记录见 [CHANGELOG](CHANGELOG.md#211---2026-12-08)。`docs` feature 将本文的 Rust 示例纳入文档编译检查。
 
 ## 安装
 
-`2.1.0` 修正了 `2.0.x` 的支付协议、验签与加密行为，并包含源码不兼容的模型调整。升级前请阅读下方的迁移说明；建议先固定为 `=2.1.0`，完成应用验证后再选择兼容版本范围。
+`2.1.1` 包含 `serde_json` 安全更新及公开日期 API 变更。升级前请阅读下方的迁移说明，建议先固定为 `=2.1.1` 完成应用验证。
 
 ```toml
 [dependencies]
-wxpay-rs = "=2.1.0"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-serde_json = "1"
+wxpay-rs = "=2.1.1"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+serde_json = "1.0.157"
 ```
 
 默认启用 `tls-rustls`。`--no-default-features` 可用于自定义 HTTP transport 和本地测试；访问微信支付 HTTPS 接口需要启用 TLS。
@@ -187,7 +187,9 @@ async fn verify_payment(
 
 ## 加密与升级注意事项
 
-从 `2.0.x` 升级时，请按下面的变化调整调用方。此次版本号为 `2.1.0`，但以下 API 修正并非完全向后兼容。
+从 `2.1.0` 升级时，`utils::timestamp` 中的 `timestamp_to_datetime` 和 `datetime_to_timestamp` 改用 `jiff::Timestamp`，`WxPayError` 的时间解析错误转换改用 `jiff::Error`。使用旧 `chrono` 类型的调用方需要适配。
+
+从 `2.0.x` 升级时，还需适配 `2.1.0` 引入的下列变化。
 
 | 范围 | 2.1.0 迁移要求 |
 | --- | --- |
@@ -208,8 +210,9 @@ async fn verify_payment(
 - 配置和凭据的 `Debug` 输出隐藏密钥。应用仍需避免记录通知全文、请求签名、个人信息或商户私钥。
 - 复用 `WxPayClient` 和通知处理器；客户端共享 HTTP 连接池及验签密钥。性能变化应通过同一环境的基准和并发延迟测量确认。
 
-`tls-rustls` 要求 `rustls >=0.23.46, <0.24`，排除 RUSTSEC-2026-0346 至
-RUSTSEC-2026-0349 的受影响版本；该下限也适用于使用独立锁文件的下游项目。
+`tls-rustls` 要求 `rustls >=0.23.48, <0.24`，排除 RUSTSEC-2026-0346 至
+RUSTSEC-2026-0349 的受影响版本。`serde_json` 的最低版本为 `1.0.157`，涵盖
+RUSTSEC-2026-0649 和 RUSTSEC-2026-0650 的修复。这些下限也适用于使用独立锁文件的下游项目。
 当前 RSA 后端不依赖命中 RUSTSEC-2023-0071 的 `rsa` crate。升级 SDK 后，
 请更新应用自身的锁文件并执行 `cargo audit`；仓库的锁文件不会替代应用的依赖解析。
 
