@@ -25,7 +25,7 @@ async-trait = "0.1"
 # HTTP 客户端
 reqwest = { version = "0.13.5", default-features = false, features = ["charset", "http2", "system-proxy", "json", "hickory-dns"] }
 # 将安全版本下限传递给下游，避免其锁文件保留命中 RUSTSEC-2026-0346 至 0349 的版本。
-rustls = { version = "0.23.46", default-features = false, optional = true }
+rustls = { version = "0.23.48", default-features = false, optional = true }
 
 # 序列化
 serde = { version = "1.0", features = ["derive"] }
@@ -39,7 +39,7 @@ thiserror = "2.0"
 tracing = "0.1"
 
 # 时间处理
-jiff = { version = "1.0.3", default-features = false, features = ["std"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 
 # UUID 生成
 uuid = { version = "1.29", features = ["v4"] }

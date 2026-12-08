@@ -36,7 +36,7 @@ jobs:
           components: clippy
 
       - name: Install required cargo
-        run: cargo install clippy-sarif sarif-fmt
+        run: cargo install clippy-sarif@0.8.0 sarif-fmt@0.8.0 --locked
 
       - name: Run rust-clippy
         run:
@@ -46,7 +46,7 @@ jobs:
         continue-on-error: true
 
       - name: Upload analysis results to GitHub
-        uses: github/codeql-action/upload-sarif@v4.38.1
+        uses: github/codeql-action/upload-sarif@v4.39.5
         with:
           sarif_file: rust-clippy-results.sarif
           wait-for-processing: true
